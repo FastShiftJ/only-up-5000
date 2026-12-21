@@ -1,1 +1,7 @@
-# only-up-5000
+# ONLY UP 5000
+
+Extrem schweres 3D-Parkour-Spiel im Browser (three.js): 5000 Meter, bewegliche, drehende, bröckelnde, rutschige und verschwindende Plattformen, Förderbänder, Laser, Sprungpads, Wind und Checkpoints.
+
+Spielen: `index.html` im Browser öffnen (benötigt Internet für three.js vom CDN).
+
+Steuerung: WASD, Shift sprinten, Leertaste springen, Maus umsehen, R Checkpoint, Esc Pause.
