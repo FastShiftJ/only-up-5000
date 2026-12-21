@@ -4,4 +4,6 @@ Extrem schweres 3D-Parkour-Spiel im Browser (three.js): 5000 Meter, bewegliche, 
 
 Spielen: `index.html` im Browser öffnen (benötigt Internet für three.js vom CDN).
 
-Steuerung: WASD, Shift sprinten, Leertaste springen, Maus umsehen, R Checkpoint, Esc Pause.
+Steuerung (Desktop): WASD, Shift sprinten, Leertaste springen, Maus umsehen, R Checkpoint, Esc Pause.
+
+Steuerung (Touch): links wischen = laufen (ganz außen = rennen), rechts wischen = umsehen, SPRUNG-, RENNEN-, Pause- und Checkpoint-Tasten.

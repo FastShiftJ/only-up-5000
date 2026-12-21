@@ -2,12 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ONLY UP 5000 – Der Aufstieg</title>
-<meta name="claude:search" content="Ein extrem schweres 3D-Ego-Parkour-Spiel im Stil von Only Up: Man springt über tausende schwebende Plattformen an einem riesigen Turm bis auf 5000 Meter Höhe. Es gibt wackelnde, rutschige, bewegliche, drehende und verschwindende Plattformen, Förderbänder, Laser, Sprungpads, Wind und Checkpoints. Läuft im Browser mit WASD, Leertaste und Maus.">
+<meta name="claude:search" content="Ein extrem schweres 3D-Ego-Parkour-Spiel im Stil von Only Up: Man springt über tausende schwebende Plattformen an einem riesigen Turm bis auf 5000 Meter Höhe. Es gibt wackelnde, rutschige, bewegliche, drehende und verschwindende Plattformen, Förderbänder, Laser, Sprungpads, Wind und Checkpoints. Läuft im Browser mit WASD, Leertaste und Maus oder mit Touch-Steuerung auf Smartphone und Tablet.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-touch-callout:none;background:#000;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;user-select:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.65)}
 #alt{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;font-weight:800;font-size:44px;letter-spacing:1px}
@@ -37,6 +37,21 @@ button{pointer-events:auto;cursor:pointer;font:inherit;font-weight:800;font-size
 button.hc{background:linear-gradient(#ff7a7a,#d63a3a);color:#fff;box-shadow:0 6px 20px rgba(255,60,60,.35)}
 button:hover{filter:brightness(1.1)}
 .small{font-size:12px;opacity:.6;margin-top:16px;max-width:560px}
+#touch{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+body.touch #touch{display:block}
+body.touch #stats{bottom:auto;top:78px;left:10px;font-size:12px;padding:5px 9px}
+body.touch #wind{top:140px;left:10px}
+body.touch #cross{display:none}
+body.touch .keys,body.touch .desk{display:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);color:#fff;touch-action:none}
+.tb.on,.tb:active{background:rgba(255,200,80,.55)}
+#tjump{right:58px;bottom:34px;width:96px;height:96px;font-size:16px}
+#tsprint{right:170px;bottom:24px;width:72px;height:72px;font-size:12px}
+#trespawn{right:64px;top:12px;width:44px;height:44px;font-size:18px}
+#tpause{right:114px;top:12px;width:44px;height:44px;font-size:16px}
+#jbase{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.4);display:none;margin:-60px 0 0 -60px}
+#jknob{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.45);left:32px;top:32px}
+.tonly{display:none}body.touch .tonly{display:block}
 </style>
 </head>
 <body>
@@ -51,12 +66,20 @@ button:hover{filter:brightness(1.1)}
 </div>
 <div id="cross"></div>
 <div id="fade"></div>
+<div id="touch">
+  <div id="jbase"><div id="jknob"></div></div>
+  <div class="tb" id="tsprint">RENNEN</div>
+  <div class="tb" id="tjump">SPRUNG</div>
+  <div class="tb" id="tpause">❚❚</div>
+  <div class="tb" id="trespawn">↺</div>
+</div>
 <div id="flash"></div>
 
 <div id="menu" class="ov">
   <h1>ONLY UP</h1>
   <div style="font-size:clamp(20px,3.5vw,34px);font-weight:800;letter-spacing:6px;color:#ffb347">5000 METER</div>
   <p class="tag">Ein endloser Turm aus schwebendem Schrott. Je höher du kommst, desto kleiner die Plattformen, desto größer die Sprünge, desto stärker der Wind. Ein Fehler – und du fällst. Sehr tief.</p>
+  <p class="tonly tag" style="margin-top:0">Touch: links wischen = laufen (ganz außen = rennen), rechts wischen = umsehen, SPRUNG-Taste = springen.</p>
   <div class="keys">
     <span><b>W A S D</b></span><span>Laufen</span>
     <span><b>Shift</b></span><span>Sprinten (ohne Anlauf kommst du nicht weit)</span>
@@ -361,6 +384,8 @@ function tone(f,d,type='sine',v=0.12,slide=0){
 const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0.08,ground:null,coy:0,jumpBuf:0,peak:0,falls:0,dip:0,zapT:0,inv:0};
 const FLOOR={type:0,cy:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,state:0};
 const keys={};
+const joy={x:0,z:0,id:null,ox:0,oy:0,mag:0};
+let touchSprint=false;
 let started=false,paused=true,won=false,hardcore=false,locked=false,dragMode=false;
 let curCp=null,runTime=0,gameClock=0,maxAlt=0,best=0,windA=0,windS=0,lastSpeed=0;
 try{best=+localStorage.getItem('onlyup5000_best')||0}catch(e){}
@@ -460,10 +485,10 @@ function physics(dt){
   }
 
   /* Eingabe */
-  const sprint=keys.ShiftLeft||keys.ShiftRight;
+  const sprint=keys.ShiftLeft||keys.ShiftRight||touchSprint||joy.mag>0.9;
   const spd=sprint?8:5;
-  let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
-  let iz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  let ix=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,-1,1);
+  let iz=clamp((keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.z,-1,1);
   if(P.zapT>0){P.zapT-=dt;ix=iz=0;P.jumpBuf=0}
   if(P.inv>0)P.inv-=dt;
   const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
@@ -618,6 +643,7 @@ function pause(on){
 }
 function start(hc){
   initAudio();
+  if(document.body.classList.contains('touch'))dragMode=true;
   resetGame(hc);started=true;paused=false;
   $('menu').classList.add('hidden');$('win').classList.add('hidden');$('pause').classList.add('hidden');
   tryLock();
@@ -648,6 +674,54 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(started&&!won&&!paused&&!dragMode)pause(true)});
+
+/* ================= Touch ================= */
+function enableTouch(){document.body.classList.add('touch')}
+if(matchMedia('(pointer:coarse)').matches)enableTouch();
+{
+  const jb=$('jbase'),jk=$('jknob'),look={id:null,x:0,y:0};
+  const isBtn=t=>t.target&&t.target.closest&&t.target.closest('.tb,button,.ov');
+  function resetJoy(){joy.id=null;joy.x=joy.z=joy.mag=0;jb.style.display='none'}
+  addEventListener('touchstart',e=>{
+    enableTouch();
+    if(!started||paused||won)return;
+    for(const t of e.changedTouches){
+      if(isBtn({target:t.target}))continue;
+      if(t.clientX<innerWidth*0.45&&joy.id===null){
+        joy.id=t.identifier;joy.ox=t.clientX;joy.oy=t.clientY;
+        jb.style.left=t.clientX+'px';jb.style.top=t.clientY+'px';jb.style.display='block';jk.style.left=jk.style.top='32px';
+      }else if(t.clientX>=innerWidth*0.45&&look.id===null){
+        look.id=t.identifier;look.x=t.clientX;look.y=t.clientY;
+      }
+    }
+    e.preventDefault();
+  },{passive:false});
+  addEventListener('touchmove',e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===joy.id){
+        let dx=t.clientX-joy.ox,dy=t.clientY-joy.oy;const m=Math.hypot(dx,dy),max=60;
+        if(m>max){dx*=max/m;dy*=max/m}
+        const f=Math.min(1,m/max);
+        joy.x=dx/max;joy.z=dy/max;joy.mag=Math.hypot(joy.x,joy.z);
+        if(joy.mag<0.12){joy.x=joy.z=0;joy.mag=0}
+        jk.style.left=(32+dx)+'px';jk.style.top=(32+dy)+'px';
+      }else if(t.identifier===look.id){
+        P.yaw-=(t.clientX-look.x)*0.0055;
+        P.pitch=clamp(P.pitch-(t.clientY-look.y)*0.0055,-1.5,1.5);
+        look.x=t.clientX;look.y=t.clientY;
+      }
+    }
+    if(started)e.preventDefault();
+  },{passive:false});
+  const end=e=>{for(const t of e.changedTouches){if(t.identifier===joy.id)resetJoy();if(t.identifier===look.id)look.id=null}};
+  addEventListener('touchend',end);addEventListener('touchcancel',end);
+  const bind=(id,fn)=>$(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn(e)},{passive:false});
+  bind('tjump',()=>{if(started&&!paused&&!won)P.jumpBuf=0.12});
+  bind('tsprint',()=>{touchSprint=!touchSprint;$('tsprint').classList.toggle('on',touchSprint)});
+  bind('tpause',()=>{if(started&&!won)pause(true)});
+  bind('trespawn',()=>{if(started&&!paused&&!won){if(hardcore||!curCp)respawn('Neustart am Anfang');else respawn('Zurück zum Checkpoint')}});
+  addEventListener('contextmenu',e=>e.preventDefault());
+}
 
 /* Höhenleiste */
 {
