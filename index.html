@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ONLY UP 5000 – Der Aufstieg</title>
-<meta name="claude:search" content="Ein extrem schweres 3D-Ego-Parkour-Spiel im Stil von Only Up: Man springt über tausende schwebende Plattformen an einem riesigen Turm bis auf 5000 Meter Höhe. Es gibt wackelnde, rutschige, bewegliche, drehende und verschwindende Plattformen, Förderbänder, Laser, Sprungpads, Wind und Checkpoints. Läuft im Browser mit WASD, Leertaste und Maus oder mit Touch-Steuerung auf Smartphone und Tablet.">
+<meta name="claude:search" content="Ein extrem schweres 3D-Ego-Parkour-Spiel im Stil von Only Up: Man springt über tausende schwebende Plattformen an einem riesigen Turm bis auf 5000 Meter Höhe. Es gibt wackelnde, rutschige, bewegliche, drehende und verschwindende Plattformen, rollende Baumstämme, Förderbänder, Laser, Sprungpads, Wind und Checkpoints. Läuft im Browser mit WASD, Leertaste und Maus oder mit Touch-Steuerung auf Smartphone und Tablet.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-touch-callout:none;background:#000;font-family:'Segoe UI',system-ui,sans-serif;color:#fff;user-select:none}
@@ -92,7 +92,7 @@ body.touch .keys,body.touch .desk{display:none}
     <button id="bNormal">Schwer · Checkpoints alle 500 m</button>
     <button id="bHard" class="hc">Hardcore · kein Checkpoint</button>
   </div>
-  <p class="small">Plattformen: <b>orange</b> bröckeln · <b>hellblau</b> rutschen · <b>gelb</b> bewegen sich · <b>pink</b> sind Sprungpads · <b>blau</b> drehen sich · <b>lila</b> verschwinden und blinken · <b>limette</b> sind Förderbänder · <b>rote Strahlen</b> sind Laser (Berührung = Stromschlag) · <b>grün</b> sind Checkpoints. Der Turm ist immer derselbe – lerne ihn.<br>Bestwert: <b id="menuBest">0</b> m</p>
+  <p class="small">Plattformen: <b>orange</b> bröckeln · <b>hellblau</b> rutschen · <b>gelb</b> bewegen sich · <b>pink</b> sind Sprungpads · <b>blau</b> drehen sich · <b>lila</b> verschwinden und blinken · <b>limette</b> sind Förderbänder · <b>rollende Baumstämme</b> drehen sich hin und her · <b>rote Strahlen</b> sind Laser (Berührung = Stromschlag) · <b>grün</b> sind Checkpoints. Der Turm ist immer derselbe – lerne ihn.<br>Bestwert: <b id="menuBest">0</b> m</p>
 </div>
 
 <div id="pause" class="ov hidden">
@@ -114,7 +114,7 @@ body.touch .keys,body.touch .desk{display:none}
 /* ================= Konstanten ================= */
 const G=24, JUMP=8.6, PADV=19.5, R=0.32, H=1.8, EYE=1.62, TOP=5000, CP_STEP=500;
 const START={x:0,y:0,z:22};
-const TYPE={NORMAL:0,CRUMBLE:1,ICE:2,MOVER:3,CP:4,SUMMIT:5,PAD:6,ROT:7,VANISH:8,BELT:9};
+const TYPE={NORMAL:0,CRUMBLE:1,ICE:2,MOVER:3,CP:4,SUMMIT:5,PAD:6,ROT:7,VANISH:8,BELT:9,LOG:10};
 
 /* ================= Hilfen ================= */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -136,9 +136,9 @@ function generate(){
     if(prev.y>=TOP) type=TYPE.SUMMIT;
     else if(prev.y>=nextCp) type=TYPE.CP;
     else{
-      const r=rnd(), pp=prev.type===TYPE.PAD?0:0.08, pc=0.02+0.14*t, pm=0.03+0.12*t, pi=0.02+0.08*t+(biome===2?0.12:0), pr=0.015+0.07*t, pv=0.02+0.08*t, pb=0.01+0.05*t;
-      const c1=pp,c2=c1+pc,c3=c2+pm,c4=c3+pi,c5=c4+pr,c6=c5+pv,c7=c6+pb;
-      type=r<c1?TYPE.PAD:r<c2?TYPE.CRUMBLE:r<c3?TYPE.MOVER:r<c4?TYPE.ICE:r<c5?TYPE.ROT:r<c6?TYPE.VANISH:r<c7?TYPE.BELT:TYPE.NORMAL;
+      const r=rnd(), pp=prev.type===TYPE.PAD?0:0.08, pc=0.02+0.14*t, pm=0.03+0.12*t, pi=0.02+0.08*t+(biome===2?0.12:0), pr=0.015+0.07*t, pv=0.02+0.08*t, pb=0.01+0.05*t, pl=0.015+0.07*t;
+      const c1=pp,c2=c1+pc,c3=c2+pm,c4=c3+pi,c5=c4+pr,c6=c5+pv,c7=c6+pb,c8=c7+pl;
+      type=r<c1?TYPE.PAD:r<c2?TYPE.CRUMBLE:r<c3?TYPE.MOVER:r<c4?TYPE.ICE:r<c5?TYPE.ROT:r<c6?TYPE.VANISH:r<c7?TYPE.BELT:r<c8?TYPE.LOG:TYPE.NORMAL;
       if(prev.type===TYPE.PAD||prev.y<40) type=TYPE.NORMAL;
     }
     /* Größe */
@@ -146,6 +146,7 @@ function generate(){
     if(type===TYPE.CP){hx=hz=3.2;T=1.2}
     else if(type===TYPE.SUMMIT){hx=hz=5;T=1.5}
     else if(type===TYPE.PAD){hx=hz=1.15-0.4*t;T=0.5}
+    else if(type===TYPE.LOG){const L=1.7+rnd()*0.8,r=0.5-0.08*t;if(rnd()<0.5){hx=L;hz=r}else{hx=r;hz=L}T=2*r}
     else if(type===TYPE.ROT){hx=0.85+rnd()*0.25;hz=2.3+rnd()*1.0;T=0.5}
     else{
       const q=rnd();
@@ -169,7 +170,8 @@ function generate(){
       const q=rnd();ax=q<0.35?'x':q<0.7?'z':'y';
       amp=ax==='y'?1+rnd()*1.1:1.6+rnd()*2.2;
       om=2*Math.PI/(6.5-2.2*t)*(0.85+0.3*rnd());ph=rnd()*6.28;
-    }else if(type===TYPE.ROT){om=(0.5+0.5*t+0.3*rnd())*(rnd()<0.5?-1:1);ph=rnd()*6.28}
+    }else if(type===TYPE.LOG){om=0.45+0.4*rnd();ph=rnd()*6.28}
+    else if(type===TYPE.ROT){om=(0.5+0.5*t+0.3*rnd())*(rnd()<0.5?-1:1);ph=rnd()*6.28}
     else if(type===TYPE.VANISH){ph=rnd()*4.2}
     let bdx=0,bdz=0;
     if(type===TYPE.BELT){const ba=rnd()*6.28;bdx=Math.cos(ba)*2.4;bdz=Math.sin(ba)*2.4}
@@ -205,7 +207,7 @@ function generate(){
       if(!bad) ok=true;
     }
     const p={i:out.length,type,bx:cand.x,by:cand.y,bz:cand.z,cx:cand.x,cy:cand.y,cz:cand.z,hx,hz,T,ax,amp,om,ph,ex,ez,ey,
-      state:0,timer:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,fy:0,fv:0,cp:-1,rot:type===TYPE.ROT,ang:0,c:1,s:0,dAng:0,bdx,bdz,lk};
+      state:0,timer:0,dx:0,dy:0,dz:0,vx:0,vy:0,vz:0,fy:0,fv:0,cp:-1,rot:type===TYPE.ROT,ang:0,c:1,s:0,dAng:0,bdx,bdz,lk,lax:hx>hz?'x':'z',rad:Math.min(hx,hz),A:2.3+1.7*t,lv:0};
     if(type===TYPE.CP){p.cp=++cpN;nextCp+=CP_STEP}
     out.push(p);
     prev={x:cand.x,y:cand.y,z:cand.z,hx:gx,hz:gz,amp:type===TYPE.MOVER?amp:0,type};
@@ -248,6 +250,7 @@ mesh.frustumCulled=false;
 scene.add(mesh);
 const dummy=new THREE.Object3D();
 function setInst(p,ox=0,oy=0,oz=0,s=1){
+  if(p.type===TYPE.LOG)s=0.0001;
   dummy.position.set(p.cx+ox,p.cy+oy-p.T*s/2,p.cz+oz);
   dummy.rotation.set(0,p.rot?p.ang:0,0);
   dummy.scale.set(2*p.hx*s,p.T*s,2*p.hz*s);
@@ -261,7 +264,7 @@ const PAL=[
  ['#d46a9a','#8e44ad','#e5b94a','#b5546a','#7f5aa8','#e59a6b','#c97bb0'],
  ['#3b3f66','#5a5fa0','#7a7fd0','#b0b4ff','#4a4f88','#6b6fb8','#8c90e0']];
 const TCOL={1:'#e8601f',2:'#4fd6ff',3:'#ffd21a',4:'#2fdc78',5:'#ffd24a',6:'#ff2fb0',7:'#2f7bff',8:'#c9b3ff',9:'#9aff3a'};
-const buckets=new Map(), movers=[], cps=[], rots=[], vanishers=[], lasers=[];
+const buckets=new Map(), movers=[], cps=[], rots=[], vanishers=[], lasers=[], logs=[];
 let LX=0,LZ=0;
 function loc(p,x,z){const dx=x-p.cx,dz=z-p.cz;if(p.rot){LX=dx*p.c-dz*p.s;LZ=dx*p.s+dz*p.c}else{LX=dx;LZ=dz}}
 {
@@ -278,12 +281,22 @@ function loc(p,x,z){const dx=x-p.cx,dz=z-p.cz;if(p.rot){LX=dx*p.c-dz*p.s;LZ=dx*p
     else{const b=Math.floor(p.cy/4);let a=buckets.get(b);if(!a){a=[];buckets.set(b,a)}a.push(p)}
     if(p.type===TYPE.CP) cps.push(p);
     if(p.rot) rots.push(p);
+    if(p.type===TYPE.LOG) logs.push(p);
     if(p.type===TYPE.VANISH) vanishers.push(p);
     if(p.lk){p.lk.p=p;p.lk.k=lasers.length;p.lk.on=false;p.lk.c=1;p.lk.s=0;lasers.push(p.lk)}
   }
   mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
 }
 const summit=plats[N-1];
+const logTex=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=64;const g=cv.getContext('2d');
+  g.fillStyle='#7a4e2a';g.fillRect(0,0,128,64);const rr=mulberry32(3);
+  for(let i=0;i<40;i++){g.fillStyle='rgba(40,20,5,'+(0.15+rr()*0.3)+')';g.fillRect(rr()*128,0,1+rr()*3,64)}
+  g.fillStyle='#e8c690';g.fillRect(0,0,10,64);g.fillStyle='#e8c690';g.fillRect(64,0,5,64);
+  const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;return t})();
+const logMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5,0.5,1,16),new THREE.MeshLambertMaterial({map:logTex}),Math.max(1,logs.length));
+logMesh.frustumCulled=false;scene.add(logMesh);
+{const c=new THREE.Color(),rl=mulberry32(12);logs.forEach((p,k)=>{p.k=k;c.setHSL(0.07,0.35+rl()*0.2,0.6+rl()*0.35);logMesh.setColorAt(k,c)});if(logs.length)logMesh.instanceColor.needsUpdate=true}
+const qS=new THREE.Quaternion(),qO=new THREE.Quaternion(),AY=new THREE.Vector3(0,1,0),AX=new THREE.Vector3(1,0,0),AZ=new THREE.Vector3(0,0,1);
 const beamMesh=new THREE.InstancedMesh(boxGeo,new THREE.MeshBasicMaterial({color:0xff2a4a,transparent:true,opacity:0.9}),Math.max(1,lasers.length));
 beamMesh.frustumCulled=false;scene.add(beamMesh);
 
@@ -447,6 +460,17 @@ function updateMovers(dt){
     if(!solid)setInst(p,0,0,0,0.0001);else if(warn)setInst(p,0,0,0,Math.floor(gameClock*10)%2?1:0.8);else setInst(p);
     dirty=true;
   }
+  let ld=false;
+  for(let i=0;i<logs.length;i++){
+    const p=logs[i];if(Math.abs(p.by-P.y)>220){p.lv=0;continue}
+    const a=p.om*gameClock+p.ph;p.lv=p.A*Math.sin(a);
+    const S=-(p.A/(p.om*p.rad))*Math.cos(a);
+    qS.setFromAxisAngle(AY,-S);qO.setFromAxisAngle(p.lax==='x'?AZ:AX,Math.PI/2);qO.multiply(qS);
+    dummy.position.set(p.cx,p.cy-p.rad,p.cz);dummy.quaternion.copy(qO);
+    dummy.scale.set(2*p.rad,2*(p.lax==='x'?p.hx:p.hz),2*p.rad);dummy.updateMatrix();
+    logMesh.setMatrixAt(p.k,dummy.matrix);ld=true;
+  }
+  if(ld)logMesh.instanceMatrix.needsUpdate=true;
   let bd=false;
   for(let i=0;i<lasers.length;i++){
     const L=lasers[i],p=L.p;if(Math.abs(p.by-P.y)>160)continue;
@@ -482,6 +506,7 @@ function physics(dt){
     if(g0.type===TYPE.MOVER){P.x+=g0.dx;P.y+=g0.dy;P.z+=g0.dz}
     else if(g0.rot){const rx=P.x-g0.cx,rz=P.z-g0.cz,sa=Math.sin(g0.dAng),ca=Math.cos(g0.dAng);P.x=g0.cx+rx*ca+rz*sa;P.z=g0.cz-rx*sa+rz*ca}
     else if(g0.type===TYPE.BELT){P.x+=g0.bdx*dt;P.z+=g0.bdz*dt}
+    else if(g0.type===TYPE.LOG){if(g0.lax==='x')P.z+=g0.lv*dt;else P.x+=g0.lv*dt}
   }
 
   /* Eingabe */
@@ -526,6 +551,7 @@ function physics(dt){
     if(g&&g.type===TYPE.MOVER){P.vx+=g.vx;P.vz+=g.vz;P.vy+=g.vy}
     else if(g&&g.rot){P.vx+=(P.z-g.cz)*g.om;P.vz-=(P.x-g.cx)*g.om}
     else if(g&&g.type===TYPE.BELT){P.vx+=g.bdx;P.vz+=g.bdz}
+    else if(g&&g.type===TYPE.LOG){if(g.lax==='x')P.vz+=g.lv;else P.vx+=g.lv}
     P.ground=null;
     tone(300,0.12,'square',0.05,200);
   }
